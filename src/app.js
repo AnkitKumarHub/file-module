@@ -32,7 +32,10 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-app.post("/upload", upload.array("photos"), (req, res) => {
+app.post("/upload", upload.fields([
+    {name: "avatar", maxCount: 1},
+    {name: "photos", maxCount: 1}
+]), (req, res) => {
 //   console.log(req.file);
   console.log(req.files);
 //TODO: now i have here buffer so i need to convert Buffer -> image
