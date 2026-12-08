@@ -9,6 +9,8 @@ import ApiError from "../../common/utils/api-error.js";
 import User from "./auth.model.js"; // this is the model which we will use to interact with the database and perform operations like creating a new user, finding a user, etc. The User model is defined in the auth.model.js file and it represents the structure of the user data in the MongoDB database. By importing it here, we can use it to perform various operations related to user authentication and management in our application.
 import { sendVerificationEmail } from "../../common/config/email.js";
 //and we will call User model not userSchema directly because userSchema is just a blueprint for the structure of the user data, while User is the actual model that we can use to create, read, update, and delete user documents in the database. The User model provides methods and functionalities to interact with the database based on the defined schema.
+import fs from "node:fs";
+import imagekit from "../../common/config/imagekit.config.js";
 
 const hashToken = (token) => {
   // a small fun who will take token and return the hashed token
@@ -21,7 +23,7 @@ const register = async ({ name, email, password, role }) => {
   if (existingUser) {
     throw ApiError.conflict("User with this email already exists");
   }
-  //Tokens are just random strings 
+  //Tokens are just random strings
 
   //Verification token-send to user email for verification & in DB will save hashed version of the token when user clicks verification link in email we will hash the token from the link and compare it with the hashed token in the database to verify the user's email.
   const { rawToken, hashedToken } = generateResetToken(); // in DB we prefer to keep hashed token
@@ -177,4 +179,49 @@ const getMe = async (userId) => {
   return user;
 };
 
-export { register, login, refresh, logout, forgotPassword, verifyEmail, getMe };
+const avatarUpload = async (userId, file) => {
+  try {
+    const fileStream = fs.createReadStream(file.path);
+    //for now we are uploading on disk but on prod we upload on memory and from there to the cloud service
+
+    const uploadResponse = await imagekit.files.upload({
+      file: fileStream,
+      fileName: file.fileName,
+      folder: "/user-avatars",
+    });
+
+    await User.findByIdAndUpdate(
+      userId,
+      { avatar: uploadResponse.url },
+      { new: true },
+    );
+
+    fs.unlinkSync(file.path)
+
+    return{
+      url: uploadResponse.url,
+      fileId: uploadResponse.fileId
+    }
+  } catch (error) {
+    try {
+      if(file.path && fs.existsSync(file.path)){
+        fs.unlinkSync(file.path)
+      }
+    } catch (error) {
+      console.error("Error deleting temp files:", err)
+    }
+
+    throw error;
+  }
+};
+
+export {
+  register,
+  login,
+  refresh,
+  logout,
+  forgotPassword,
+  verifyEmail,
+  getMe,
+  avatarUpload,
+};

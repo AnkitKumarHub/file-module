@@ -1,5 +1,6 @@
 import * as authService from "./auth.service.js";
 import ApiResponse from "../../common/utils/api-response.js";
+import ApiError from "../../common/utils/api-error.js";
 
 const register = async (req, res) => {
   //something
@@ -43,6 +44,23 @@ const verifyEmail = async (req, res) => {
   ApiResponse.ok(res, "Email verified successfully", user);
 };
 
+const uploadAvatar = async(req,res) => {
+  try {
+    const file = req.file;
+
+    if(!file){
+      return ApiError.badrequest(res, "No file uploaded. Please send file with field name 'avatar'")
+    }
+
+    const result = await authService.avatarUpload(req.user.id, file);
+
+    return ApiResponse.ok(res, "Avatar upload successfully!", {avatarUrl: result.url})
+  } catch (error) {
+    console.error("upload error:", error);
+    return ApiError.badrequest(res, error.message || "Failed to upload avatar")
+  }
+}
 
 
-export { register, login, logout, getMe, verifyEmail };
+
+export { register, login, logout, getMe, verifyEmail, uploadAvatar };

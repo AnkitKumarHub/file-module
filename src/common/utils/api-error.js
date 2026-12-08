@@ -25,6 +25,7 @@ class ApiError extends Error {
   static notFound(message = "Not Found") {
     return new ApiError(404, message);
   }
+  
 }
 
 //throw new Error now use => throw new ApiError.badRequest()
