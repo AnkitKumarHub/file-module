@@ -14,35 +14,36 @@ app.use(cookieParser());
 
 //* Disk Storage
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, "public/uploads");
-    },
-    filename: function (req, file, cb) {
-        //unique FIleName for each file
-        crypto.randomBytes(16, function (err, raw) {
-            if (err) return cb(err);
-            const ext = path.extname(file.originalname)
-            cb(null, file.fieldname + "-" + raw.toString("hex") + ext);
-        });
-    },
+  destination: function (req, file, cb) {
+    cb(null, "public/uploads");
+  },
+  filename: function (req, file, cb) {
+    //unique FIleName for each file
+    crypto.randomBytes(16, function (err, raw) {
+      if (err) return cb(err);
+      const ext = path.extname(file.originalname);
+      cb(null, file.fieldname + "-" + raw.toString("hex") + ext);
+    });
+  },
 });
 
-//* Memory storage - Ram 
+//* Memory storage - Ram
 // const storage = multer.memoryStorage();
 
-const upload = multer({ storage });
+const upload = multer({ storage, limits: {
+    fileSize: 1024 * 1024 * 2  //2mb
+} });
 
-app.post("/upload", upload.fields([
-    {name: "avatar", maxCount: 1},
-    {name: "photos", maxCount: 1}
-]), (req, res) => {
-//   console.log(req.file);
-  console.log(req.files);
-//TODO: now i have here buffer so i need to convert Buffer -> image
-
-  ApiResponse.ok(res, "File uploaded successfully!");
-});
+app.post("/upload", (req,res, next)=>{
+    upload.single("file")(req,res, (err)=>{
+        if(err?.code === 'LIMIT_File_SIZE'){
+            return res.send("File too large")
+        }
+        next()
+    })
+})
 
 app.use("/api/auth", authRoute);
-
 export default app;
+
+//TODO: now i have here buffer so i need to convert Buffer -> image
