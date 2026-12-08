@@ -13,7 +13,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 //* Disk Storage
-/**
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
         cb(null, "public/uploads");
@@ -27,17 +26,16 @@ const storage = multer.diskStorage({
         });
     },
 });
-*/
 
 //* Memory storage - Ram 
-const storage = multer.memoryStorage();
+// const storage = multer.memoryStorage();
 
 const upload = multer({ storage });
 
-app.post("/upload", upload.single("file"), (req, res) => {
+app.post("/upload", upload.array("photos"), (req, res) => {
 //   console.log(req.file);
-  console.log(req.file.buffer);
-//TODO now i have here buffer so i need to convert Buffer -> image
+  console.log(req.files);
+//TODO: now i have here buffer so i need to convert Buffer -> image
 
   ApiResponse.ok(res, "File uploaded successfully!");
 });
